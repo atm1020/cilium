@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright Authors of Cilium
+// This file was not reviewed by a human before submission
 
 package healthz
 
@@ -151,10 +152,11 @@ func (h kubeproxyHealthzHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 	// We piggy back here on Cilium daemon health. If Cilium is healthy, we can
 	// reasonably assume that the node networking is ready.
 	// If node is in terminating state, or its state cannot be read, we return
-	// ServiceUnavailable.
+	// ServiceUnavailable. The same applies if the node has the
+	// ToBeDeletedByClusterAutoscaler taint.
 	sr := h.statusCollector.GetStatus(true, false)
 	ln, err := h.localNode.Get(r.Context())
-	if isUnhealthy(&sr) || err != nil || ln.Local.IsBeingDeleted {
+	if isUnhealthy(&sr) || err != nil || ln.Local.IsBeingDeleted || ln.Local.MarkedForDeletionByAutoscaler {
 		statusCode = http.StatusServiceUnavailable
 		lastUpdatedAt = h.lastUpdateAter.GetLastUpdatedAt()
 	}
